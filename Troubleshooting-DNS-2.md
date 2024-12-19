@@ -1,3 +1,9 @@
+Amory
+Hippolyte
+19/12/2024
+1TM1
+
+
 ## Identification du problème
 
 Un utilisateur signale qu'il ne peut pas envoyer d'e-mails via `mutt`. Le message d'erreur indique :
