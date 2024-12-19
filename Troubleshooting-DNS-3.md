@@ -1,3 +1,9 @@
+Amory
+Hippolyte
+19/12/2024
+1TM1
+
+
 ## Identification du problème
 
 Un utilisateur rapporte que certains sites web sont accessibles tandis que d'autres, comme `example.org`, ne le sont pas. L'erreur affichée est :
