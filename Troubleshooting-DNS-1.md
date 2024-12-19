@@ -1,3 +1,9 @@
+Amory
+Hippolyte
+19/12/2024
+1TM1
+
+
 ## Identification du problème
 
 L'utilisateur rencontre un problème pour accéder à un site web via un navigateur ou un outil en ligne de commande comme `links`. Par exemple, lorsqu'il tente un `ping example.com`, le message suivant est affiché :
