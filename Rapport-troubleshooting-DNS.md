@@ -1,196 +1,196 @@
-
 # Troubleshooting DNS
 
-## Identification du problème
+## Troubleshooting-dns-1
 
-### Description utilisateur
-L'utilisateur rencontre des difficultés à accéder à certains sites ou à envoyer/recevoir des emails. Voici quelques symptômes observés :
+### Identification du problème
 
-1. **Ping** : Le site ne répond pas.
-   ```bash
-   ping www.example.com
-   ```
-   **Output** :
-   ```text
-   ping: www.example.com: Name or service not known
-   ```
+L'utilisateur rencontre un problème pour accéder à un site web via un navigateur ou un outil en ligne de commande comme `links`. Par exemple, lorsqu'il tente un `ping example.com`, le message suivant est affiché :
 
-2. **Test avec `links` (navigateur en ligne de commande)** :
-   ```bash
-   links www.example.com
-   ```
-   **Output** :
-   ```text
-   Unable to retrieve the URL: www.example.com
-   ```
+```shell
+ping: example.com: Name or service not known
+```
 
-3. **Email (`mutt`)** : Impossible de récupérer ou d’envoyer des emails :
-   ```bash
-   mutt -f imap://imap.example.com
-   ```
-   **Output** :
-   ```text
-   Connection failed: Host not found
-   ```
+Cela indique que la résolution de nom de domaine échoue.
 
-En résumé, le problème semble lié à une erreur de résolution DNS.
+### Collecte des symptômes
+
+#### Outils d'investigation
+
+1. **Ping**  
+   - **Machine** : Sur l'ordinateur de l'utilisateur.
+   - **Commande** : `ping example.com`
+   - **Output** :
+     ```
+     ping: example.com: Name or service not known
+     ```
+   - **Conclusion** : Le problème est lié à la résolution DNS, car aucune adresse IP n'est obtenue.
+
+2. **Dig**
+   - **Machine** : Ordinateur local.
+   - **Commande** : `dig example.com`
+   - **Output** :
+     ```
+     ; <<>> DiG 9.16.1-Ubuntu <<>> example.com
+     ;; global options: +cmd
+     ;; connection timed out; no servers could be reached
+     ```
+   - **Conclusion** : Aucune réponse n'est obtenue des serveurs DNS configurés.
+
+3. **Affichage de fichiers système**
+   - **Machine** : Ordinateur local.
+   - **Commande** : `cat /etc/resolv.conf`
+   - **Output** :
+     ```
+     nameserver 8.8.8.8
+     nameserver 8.8.4.4
+     ```
+   - **Conclusion** : Les serveurs DNS configurés semblent corrects, mais il peut y avoir un problème de connectivité ou de firewall.
+
+### Description du problème
+
+L'erreur se situe dans la communication entre la machine locale et les serveurs DNS. Les symptômes montrent que le système ne peut pas interroger les serveurs DNS, probablement en raison d'un blocage réseau ou d'un mauvais routage.
+
+### Proposition de solution
+
+- **Étape 1** : Vérifiez la connectivité vers les serveurs DNS avec `ping 8.8.8.8`.
+  - Si le ping échoue, vérifiez les règles de pare-feu ou les configurations réseau.
+- **Étape 2** : Redémarrez le service réseau :
+  ```shell
+  sudo systemctl restart networking
+  ```
+- **Validation** : Refaites un `dig example.com`.
+  - **Output attendu** :
+    ```
+    ;; ANSWER SECTION:
+    example.com.  300  IN  A  93.184.216.34
+    ```
+  Cela prouve que la résolution DNS fonctionne à nouveau.
 
 ---
 
-## Collecte des symptômes
+## Troubleshooting-dns-2
 
-### Objectif
-Utiliser des outils réseau pour diagnostiquer la panne et collecter des informations utiles.
+### Identification du problème
 
-### Liste des outils et résultats
+Un utilisateur signale qu'il ne peut pas envoyer d'e-mails via `mutt`. Le message d'erreur indique :
 
-#### 1. **Wireshark**
-- **Machine utilisée** : Client local où le problème se manifeste.
-- **Commandes et paramètres** :
-  - Capture des paquets en filtrant le DNS : `dns`
-- **Screenshot** : *(Inclure une capture d’écran du trafic DNS montrant des erreurs ou des requêtes non résolues.)*
-- **Analyse** :
-  - On observe des requêtes DNS envoyées, mais aucune réponse.
-  - Cela indique un problème au niveau du serveur DNS ou du chemin réseau vers celui-ci.
+```
+Temporary failure in name resolution
+```
 
-#### 2. **Ping**
-- **Machine utilisée** : Client local.
-- **Commandes et paramètres** :
-   ```bash
-   ping 8.8.8.8
-   ```
-- **Output** :
-   ```text
-   PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.
-   64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=15.1 ms
-   ```
-- **Analyse** :
-  - Le ping vers une IP fonctionne, donc la connectivité réseau n’est pas coupée.
-  - Cela exclut un problème physique ou d'accès internet global.
+### Collecte des symptômes
 
-#### 3. **Traceroute**
-- **Machine utilisée** : Client local.
-- **Commandes et paramètres** :
-   ```bash
-   traceroute www.example.com
-   ```
-- **Output** :
-   ```text
-   traceroute to www.example.com (93.184.216.34), 30 hops max, 60 byte packets
-   1  router.local (192.168.1.1)  1.123 ms  1.098 ms  1.059 ms
-   ...
-   *  *  *  Request timed out
-   ```
-- **Analyse** :
-  - Le traceroute échoue avant d’atteindre le serveur DNS, ce qui suggère un problème sur le chemin.
+#### Outils d'investigation
 
-#### 4. **`dig` / `nslookup`**
-- **Machine utilisée** : Client local.
-- **Commandes et paramètres** :
-   ```bash
-   dig www.example.com
-   ```
-- **Output** :
-   ```text
-   ; <<>> DiG 9.16.1-Ubuntu <<>> www.example.com
-   ;; global options: +cmd
-   ;; connection timed out; no servers could be reached
-   ```
-- **Analyse** :
-  - Aucun serveur DNS ne répond aux requêtes.
+1. **Mutt**
+   - **Machine** : Ordinateur local.
+   - **Commande** : Tentative d'envoi d'e-mail avec `mutt`.
+   - **Output** :
+     ```
+     Temporary failure in name resolution
+     ```
+   - **Conclusion** : La résolution DNS échoue, ce qui empêche la connexion au serveur SMTP.
 
-#### 5. **Netstat**
-- **Machine utilisée** : Client local.
-- **Commandes et paramètres** :
-   ```bash
-   netstat -rn
-   ```
-- **Output** :
-   ```text
-   Kernel IP routing table
-   Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface
-   0.0.0.0         192.168.1.1     0.0.0.0         UG        0 0          0 eth0
-   ```
-- **Analyse** :
-  - Les routes réseau semblent correctes.
+2. **Traceroute**
+   - **Machine** : Ordinateur local.
+   - **Commande** : `traceroute smtp.example.com`
+   - **Output** :
+     ```
+     traceroute: unknown host smtp.example.com
+     ```
+   - **Conclusion** : La résolution DNS est le problème principal, car l'adresse IP du serveur SMTP n'est pas résolue.
 
-#### 6. **Affichage de logs système**
-- **Machine utilisée** : Client local.
-- **Commandes et paramètres** :
-   ```bash
-   cat /var/log/syslog | grep "dns"
-   ```
-- **Output** :
-   ```text
-   Dec 19 10:23:45 client dnsmasq[12345]: failed to query servers: SERVFAIL
-   ```
-- **Analyse** :
-  - Les logs confirment que le serveur DNS ne répond pas ou est mal configuré.
+3. **Logs système**
+   - **Machine** : Ordinateur local.
+   - **Commande** : `journalctl -u systemd-resolved`
+   - **Output** :
+     ```
+     systemd-resolved[123]: Failed to send DNS query: Connection timed out
+     ```
+   - **Conclusion** : Le service `systemd-resolved` rencontre des problèmes pour envoyer des requêtes DNS.
+
+### Description du problème
+
+L'erreur est liée à un dysfonctionnement du service de résolution DNS local (`systemd-resolved`). Les logs montrent une incapacité à atteindre les serveurs DNS.
+
+### Proposition de solution
+
+- **Étape 1** : Redémarrez le service DNS local :
+  ```shell
+  sudo systemctl restart systemd-resolved
+  ```
+- **Étape 2** : Si le problème persiste, essayez de changer les serveurs DNS dans `/etc/resolv.conf`.
+- **Validation** : Refaites un test avec `dig smtp.example.com`.
+  - **Output attendu** :
+    ```
+    ;; ANSWER SECTION:
+    smtp.example.com.  300  IN  A  192.0.2.1
+    ```
+  Cela prouve que le problème est résolu.
 
 ---
 
-## Description du problème
+## Troubleshooting-dns-3
 
-### Localisation de l'erreur
-L'erreur semble se situer au niveau de la résolution DNS :
-- Soit le serveur DNS configuré est injoignable.
-- Soit une mauvaise configuration du client (fichier `/etc/resolv.conf` ou autre) empêche une résolution correcte.
+### Identification du problème
 
-### Lien avec les symptômes
-- **Symptôme principal** : Pas de résolution de noms de domaine.
-- **Cause possible** : Le serveur DNS configuré (ex. 192.168.1.1) est inaccessible ou mal configuré.
+Un utilisateur rapporte que certains sites web sont accessibles tandis que d'autres, comme `example.org`, ne le sont pas. L'erreur affichée est :
 
----
+```
+ERR_NAME_NOT_RESOLVED
+```
 
-## Proposition de solution
+### Collecte des symptômes
 
-### Étapes pour corriger le problème
+#### Outils d'investigation
 
-1. **Vérifier la configuration DNS locale** :
-   ```bash
-   cat /etc/resolv.conf
-   ```
-   **Action** : Si le serveur DNS n’est pas celui attendu (ex. 8.8.8.8 pour Google), le mettre à jour :
-   ```bash
-   echo "nameserver 8.8.8.8" > /etc/resolv.conf
-   ```
-
-2. **Tester avec un autre serveur DNS** :
-   - Par exemple, utiliser les DNS publics de Cloudflare :
-     ```bash
-     echo "nameserver 1.1.1.1" > /etc/resolv.conf
+1. **Nslookup**
+   - **Machine** : Ordinateur local.
+   - **Commande** : `nslookup example.org`
+   - **Output** :
      ```
+     Server:  8.8.8.8
+     Address: 8.8.8.8#53
 
-3. **Redémarrer les services réseau** :
-   ```bash
-   systemctl restart networking
-   ```
-
-4. **Valider les corrections** :
-   - **Ping d’un domaine** :
-     ```bash
-     ping www.example.com
+     ** server can't find example.org: NXDOMAIN
      ```
-     **Output attendu** :
-     ```text
-     PING www.example.com (93.184.216.34) 56(84) bytes of data.
-     64 bytes from 93.184.216.34: icmp_seq=1 ttl=117 time=12.1 ms
+   - **Conclusion** : Le domaine n'existe pas ou le serveur DNS ne peut pas le résoudre.
+
+2. **Wireshark**
+   - **Machine** : Ordinateur local.
+   - **Paramètres** : Capture de trafic DNS.
+   - **Output** :
+     Montre des requêtes DNS répétées vers `8.8.8.8` sans réponse satisfaisante.
+   - **Conclusion** : Soit le domaine n'est pas configuré dans les serveurs DNS, soit les requêtes n'atteignent pas le serveur correctement.
+
+3. **Affichage de fichiers système**
+   - **Machine** : Ordinateur local.
+   - **Commande** : `cat /etc/hosts`
+   - **Output** :
      ```
-   - **Requête DNS** :
-     ```bash
-     dig www.example.com
+     127.0.0.1   localhost
+     192.0.2.1   example.org
      ```
-     **Output attendu** :
-     ```text
-     ;; ANSWER SECTION:
-     www.example.com.    3600    IN  A   93.184.216.34
-     ```
+   - **Conclusion** : Une entrée statique pour `example.org` pourrait résoudre temporairement le problème.
 
-### Validation finale
-Une fois que le ping et `dig` retournent des résultats corrects, le problème est considéré comme résolu.
+### Description du problème
 
----
+Le problème est probablement dû à une absence d'enregistrement DNS pour `example.org` ou à un cache DNS obsolète.
 
-## Conclusion
+### Proposition de solution
 
-Ce guide explique étape par étape comment diagnostiquer et résoudre un problème lié au DNS. En cas de doute, n’hésitez pas à partager vos résultats avec vos collègues ou à consulter des forums pour obtenir une aide supplémentaire !
+- **Étape 1** : Videz le cache DNS local :
+  ```shell
+  sudo systemd-resolve --flush-caches
+  ```
+- **Étape 2** : Ajoutez temporairement une entrée statique dans `/etc/hosts` :
+  ```
+  192.0.2.1 example.org
+  ```
+- **Validation** : Testez l'accès avec `ping example.org`.
+  - **Output attendu** :
+    ```
+    PING example.org (192.0.2.1) 56(84) bytes of data.
+    64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=0.123 ms
+    ```
+  Cela confirme que le problème est contourné.
